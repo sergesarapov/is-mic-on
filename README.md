@@ -1,0 +1,75 @@
+# is-mic-on
+
+An OBS Studio plugin for macOS. It adds a **Mic Status** window with a large microphone badge, so you can tell at a glance whether your mic is live:
+
+- 🟢 **green**: the microphone is live
+- 🔴 **red with a slash**: the microphone is muted
+- ⚪ **grey**: no audio source is selected
+
+Click the badge to mute or unmute. The badge updates right away when you mute from the OBS mixer, a hotkey or anywhere else.
+
+## Requirements
+
+- OBS Studio 33 or later
+- macOS 13 or later
+
+## Install
+
+### Option 1: download the prebuilt plugin (Intel Macs)
+
+The prebuilt plugin is for the **Intel (x86_64)** build of OBS. If you use the Apple Silicon build of OBS, see [Option 2](#option-2-build-from-source).
+
+1. Download `is-mic-on-<version>-macos-x86_64.zip` from the [Releases page](https://github.com/sergesarapov/is-mic-on/releases/latest) and unzip it. You get `is-mic-on.plugin`.
+2. The plugin isn't notarized by Apple, so remove the download quarantine flag. Otherwise macOS may block OBS from loading it:
+   ```sh
+   xattr -dr com.apple.quarantine ~/Downloads/is-mic-on.plugin
+   ```
+3. Copy `is-mic-on.plugin` into OBS's plugin folder. Create the `plugins` folder if it doesn't exist:
+   ```sh
+   mkdir -p ~/Library/Application\ Support/obs-studio/plugins
+   cp -R ~/Downloads/is-mic-on.plugin ~/Library/Application\ Support/obs-studio/plugins/
+   ```
+   To do this in Finder instead, press **⇧⌘G** (Go → Go to Folder…) and paste `~/Library/Application Support/obs-studio/plugins`.
+4. Restart OBS.
+
+### Option 2: build from source
+
+This option works on both Intel and Apple Silicon. It needs only the Xcode Command Line Tools (`xcode-select --install`). You don't need full Xcode or CMake.
+
+```sh
+git clone https://github.com/sergesarapov/is-mic-on.git
+cd is-mic-on
+make install
+```
+
+Restart OBS afterwards. The first `make` downloads the headers it needs into `deps/`, which takes about 30 MB.
+
+To remove the plugin, run `make uninstall` or delete `~/Library/Application Support/obs-studio/plugins/is-mic-on.plugin`.
+
+## Usage
+
+- The first time OBS starts with the plugin, **Mic Status** opens as its own floating window. You can drag it anywhere, resize it, or dock it into the main OBS window. If you close it, reopen it from **Docks → Mic Status**.
+- Use the drop-down under the badge to choose which audio source to watch. If you haven't chosen one, the plugin uses your first macOS audio input (normally **Mic/Aux**). It remembers your choice.
+
+## Troubleshooting
+
+If the Mic Status window doesn't appear:
+
+1. Check **Docks → Mic Status** in OBS.
+2. Open **Help → Log Files → View Current Log** and search for `is-mic-on`. A line reading `[is-mic-on] loaded` means the plugin loaded.
+3. If there's no such line, make sure the plugin's architecture matches your OBS: Intel builds need the x86_64 plugin, and Apple Silicon builds need you to build from source. Also check that you removed the quarantine flag (step 2 above).
+
+## How the build works
+
+- The plugin links against the libraries inside your installed `/Applications/OBS.app` (libobs, the frontend API and Qt).
+- Headers come from:
+  - obs-studio at tag `OBS_TAG` (sparse clone)
+  - OBS's official prebuilt Qt package `QT_DEPS`, checked against its SHA-256
+  - [SIMDe](https://github.com/simd-everywhere/simde)
+- To build for a different OBS version, update `OBS_TAG`, `QT_DEPS` and `QT_SHA256` in the `Makefile`. The values are in `CMakePresets.json` in obs-studio at that tag. Then run `make distclean && make install`.
+- `make dist` builds a zip of the plugin for a release.
+- Some Command Line Tools installs keep a stale, partial `usr/include/c++/v1` folder that breaks C++ builds. The Makefile works around this by using the macOS SDK's libc++ headers directly.
+
+## License
+
+[GPL-2.0-or-later](LICENSE), the same license as OBS Studio.
