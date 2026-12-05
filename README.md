@@ -19,18 +19,31 @@ Click the badge to mute or unmute. The badge updates right away when you mute fr
 
 The prebuilt plugin is for the **Intel (x86_64)** build of OBS. If you use the Apple Silicon build of OBS, see [Option 2](#option-2-build-from-source).
 
-1. Download `is-mic-on-<version>-macos-x86_64.zip` from the [Releases page](https://github.com/sergesarapov/is-mic-on/releases/latest) and unzip it. You get `is-mic-on.plugin`.
-2. The plugin isn't notarized by Apple, so remove the download quarantine flag. Otherwise macOS may block OBS from loading it:
-   ```sh
-   xattr -dr com.apple.quarantine ~/Downloads/is-mic-on.plugin
-   ```
-3. Copy `is-mic-on.plugin` into OBS's plugin folder. Create the `plugins` folder if it doesn't exist:
-   ```sh
-   mkdir -p ~/Library/Application\ Support/obs-studio/plugins
-   cp -R ~/Downloads/is-mic-on.plugin ~/Library/Application\ Support/obs-studio/plugins/
-   ```
-   To do this in Finder instead, press **⇧⌘G** (Go → Go to Folder…) and paste `~/Library/Application Support/obs-studio/plugins`.
-4. Restart OBS.
+1. Download `is-mic-on-<version>-macos-x86_64.zip` from the [Releases page](https://github.com/sergesarapov/is-mic-on/releases/latest) and unzip it. You get a folder that contains `is-mic-on.plugin` and `Install.command`.
+2. Double-click **`Install.command`**. A Terminal window opens. The installer removes the macOS download quarantine flag from the plugin and copies it to `~/Library/Application Support/obs-studio/plugins/`.
+3. Restart OBS.
+
+**If macOS says it can't open `Install.command`:** the installer isn't signed by an identified developer, so macOS blocks it the first time.
+- On macOS 15 or later: click **Done**, open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to `Install.command`, then confirm.
+- On macOS 13 or 14: right-click `Install.command`, choose **Open**, then click **Open** again.
+
+<details>
+<summary>Manual install (what the installer does)</summary>
+
+Run these commands from the unzipped folder:
+
+```sh
+# The plugin isn't notarized by Apple, so remove the download quarantine flag.
+# Otherwise macOS may block OBS from loading it.
+xattr -dr com.apple.quarantine is-mic-on.plugin
+
+# Copy it into OBS's user plugin folder.
+mkdir -p ~/Library/Application\ Support/obs-studio/plugins
+cp -R is-mic-on.plugin ~/Library/Application\ Support/obs-studio/plugins/
+```
+
+Then restart OBS.
+</details>
 
 ### Option 2: build from source
 
@@ -57,7 +70,7 @@ If the Mic Status window doesn't appear:
 
 1. Check **Docks → Mic Status** in OBS.
 2. Open **Help → Log Files → View Current Log** and search for `is-mic-on`. A line reading `[is-mic-on] loaded` means the plugin loaded.
-3. If there's no such line, make sure the plugin's architecture matches your OBS: Intel builds need the x86_64 plugin, and Apple Silicon builds need you to build from source. Also check that you removed the quarantine flag (step 2 above).
+3. If there's no such line, make sure the plugin's architecture matches your OBS: Intel builds need the x86_64 plugin, and Apple Silicon builds need you to build from source. If you installed it manually, also check that you removed the quarantine flag.
 
 ## How the build works
 
@@ -67,7 +80,7 @@ If the Mic Status window doesn't appear:
   - OBS's official prebuilt Qt package `QT_DEPS`, checked against its SHA-256
   - [SIMDe](https://github.com/simd-everywhere/simde)
 - To build for a different OBS version, update `OBS_TAG`, `QT_DEPS` and `QT_SHA256` in the `Makefile`. The values are in `CMakePresets.json` in obs-studio at that tag. Then run `make distclean && make install`.
-- `make dist` builds a zip of the plugin for a release.
+- `make dist` builds the release zip: the plugin plus `Install.command`.
 - Some Command Line Tools installs keep a stale, partial `usr/include/c++/v1` folder that breaks C++ builds. The Makefile works around this by using the macOS SDK's libc++ headers directly.
 
 ## License

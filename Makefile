@@ -88,10 +88,17 @@ distclean: clean
 	rm -rf $(DEPS)
 
 VERSION   := $(shell /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' bundle/Info.plist)
-DIST      := $(BUILD)/$(PLUGIN)-$(VERSION)-macos-$(ARCH).zip
+DIST_NAME := $(PLUGIN)-$(VERSION)-macos-$(ARCH)
+DIST      := $(BUILD)/$(DIST_NAME).zip
+STAGE     := $(BUILD)/stage/$(DIST_NAME)
 
+# Zip layout: <DIST_NAME>/{is-mic-on.plugin, Install.command}
 .PHONY: dist
-dist: $(BIN)
-	rm -f $(DIST)
-	ditto -c -k --keepParent $(BUNDLE) $(DIST)
+dist: $(BIN) scripts/Install.command
+	rm -rf $(BUILD)/stage $(DIST)
+	mkdir -p $(STAGE)
+	cp -R $(BUNDLE) $(STAGE)/
+	cp scripts/Install.command $(STAGE)/
+	chmod +x $(STAGE)/Install.command
+	ditto -c -k --keepParent $(STAGE) $(DIST)
 	@echo "Created $(DIST)"
