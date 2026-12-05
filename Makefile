@@ -80,6 +80,7 @@ install: $(BIN)
 
 uninstall:
 	rm -rf "$(INSTALL_DIR)/$(PLUGIN).plugin"
+	rm -rf "$(HOME)/Library/Application Support/obs-studio/plugin_config/$(PLUGIN)"
 
 clean:
 	rm -rf $(BUILD)
@@ -92,13 +93,13 @@ DIST_NAME := $(PLUGIN)-$(VERSION)-macos-$(ARCH)
 DIST      := $(BUILD)/$(DIST_NAME).zip
 STAGE     := $(BUILD)/stage/$(DIST_NAME)
 
-# Zip layout: <DIST_NAME>/{is-mic-on.plugin, Install.command}
+# Zip layout: <DIST_NAME>/{is-mic-on.plugin, Install.command, Uninstall.command}
 .PHONY: dist
-dist: $(BIN) scripts/Install.command
+dist: $(BIN) scripts/Install.command scripts/Uninstall.command
 	rm -rf $(BUILD)/stage $(DIST)
 	mkdir -p $(STAGE)
 	cp -R $(BUNDLE) $(STAGE)/
-	cp scripts/Install.command $(STAGE)/
-	chmod +x $(STAGE)/Install.command
+	cp scripts/Install.command scripts/Uninstall.command $(STAGE)/
+	chmod +x $(STAGE)/Install.command $(STAGE)/Uninstall.command
 	ditto -c -k --keepParent $(STAGE) $(DIST)
 	@echo "Created $(DIST)"
