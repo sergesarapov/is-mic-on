@@ -7,7 +7,7 @@ set -euo pipefail
 
 PLUGIN="is-mic-on.plugin"
 DEST="$HOME/Library/Application Support/obs-studio/plugins"
-OBS_APP="/Applications/OBS.app"
+OBS_APP="${OBS_APP:-/Applications/OBS.app}"
 
 cd "$(dirname "$0")"
 
@@ -20,10 +20,16 @@ if [[ ! -d "$PLUGIN" ]]; then
 	exit 1
 fi
 
+# Uses only tools that ship with macOS. Avoid lipo/otool etc.: they are
+# Command Line Tools stubs and would prompt to install the developer tools.
+archs_of() {
+	/usr/bin/file -b "$1" 2>/dev/null | grep -oE 'x86_64|arm64e?' | sort -u | tr '\n' ' ' | sed 's/ $//' || true
+}
+
 # Warn if the plugin's architecture doesn't match the installed OBS.
 if [[ -x "$OBS_APP/Contents/MacOS/OBS" ]]; then
-	plugin_archs=$(lipo -archs "$PLUGIN/Contents/MacOS/is-mic-on" 2>/dev/null || true)
-	obs_archs=$(lipo -archs "$OBS_APP/Contents/MacOS/OBS" 2>/dev/null || true)
+	plugin_archs=$(archs_of "$PLUGIN/Contents/MacOS/is-mic-on")
+	obs_archs=$(archs_of "$OBS_APP/Contents/MacOS/OBS")
 	match=0
 	for a in $obs_archs; do
 		[[ " $plugin_archs " == *" $a "* ]] && match=1
